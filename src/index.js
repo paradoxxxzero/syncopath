@@ -208,6 +208,11 @@ export class AudioEngine extends Emitter {
   get mid() { return this.spectrum.mid; }
   get treble() { return this.spectrum.treble; }
 
+  get stereoWidth() { return this.stereo.width; }
+  get panorama() { return this.stereo.panorama; }
+  get levelL() { return this.stereo.levelL; }
+  get levelR() { return this.stereo.levelR; }
+
   _now() { return this.graph.ctx ? this.graph.ctx.currentTime : 0; }
 
   /** Clear tempo/grid + section state (mirrors the old resetBeatState). */
@@ -316,6 +321,8 @@ export class AudioEngine extends Emitter {
         percussiveness: this.atmosphere.percussiveness,
         stereoWidth: this.stereo.width,
         panorama: this.stereo.panorama,
+        levelL: this.stereo.levelL,
+        levelR: this.stereo.levelR,
         beatStrength: this.rhythm.beatStrength,
         beatAge: this.rhythm.beatAge,
         tempo: this.rhythm.tempo,
@@ -350,6 +357,8 @@ export class AudioEngine extends Emitter {
       percussiveness: this.atmosphere.percussiveness,
       stereoWidth: this.stereo.width,
       panorama: this.stereo.panorama,
+      levelL: this.stereo.levelL,
+      levelR: this.stereo.levelR,
       beatStrength: this.rhythm.beatStrength,
       beatAge: this.rhythm.beatAge,
       tempo: this.rhythm.tempo,

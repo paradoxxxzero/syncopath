@@ -82,6 +82,7 @@ names. Renderers consume whatever they need and ignore the rest.
 | `percussiveness` | `number` | Amplitude-envelope variability (0..1): smooth/sustained ↔ bursty. |
 | `stereoWidth` | `number` | Inter-channel decorrelation (0..1): mono ↔ wide. |
 | `panorama` | `number` | L/R power balance (0..1): hard-left ↔ centre ↔ hard-right. |
+| `levelL` / `levelR` | `number` | Per-channel energy (0..1): AC RMS of each side — for stereo-as-geometry visuals (e.g. an X-Y scope where L deflects X). |
 | `beatStrength` | `number` | Strength of the last beat (0..1). |
 | `beatAge` | `number` | Seconds since the last beat (capped at 10). |
 | `tempo` | `number \| null` | Beat period in seconds (null = grid not locked). |
@@ -179,6 +180,6 @@ the live feature readout + event log.
 | `src/rhythm.js` | Beat detection, tempo (octave-folded IOI histogram), grid + ghost beats. |
 | `src/sections.js` | Drop / build / breakdown detection (energy envelope). |
 | `src/atmosphere.js` | Brightness / dynamics / activity / tonality / rolloff / percussiveness descriptors. |
-| `src/stereo.js` | Stereo width + panorama from the split L/R signals. |
+| `src/stereo.js` | Stereo width + panorama + per-channel level (L/R) from the split L/R signals. |
 | `src/features.js` | Per-frame feature object assembly. |
 | `src/events.js` | Minimal event emitter. |

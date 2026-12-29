@@ -20,6 +20,8 @@
  * @property {number} percussiveness 0..1 amplitude-envelope variability (smooth ↔ bursty)
  * @property {number} stereoWidth    0..1 inter-channel decorrelation (mono ↔ wide)
  * @property {number} panorama       0..1 L/R balance (left ↔ centre ↔ right)
+ * @property {number} levelL         0..1 left-channel energy (AC RMS)
+ * @property {number} levelR         0..1 right-channel energy (AC RMS)
  * @property {number} beatStrength   0..1 strength of the last beat
  * @property {number} beatAge        s since the last beat (capped at 10)
  * @property {number|null} tempo     beat period in seconds (null = not locked)
@@ -53,6 +55,8 @@ export function buildFeatures(p) {
     percussiveness: p.percussiveness,
     stereoWidth: p.stereoWidth,
     panorama: p.panorama,
+    levelL: p.levelL,
+    levelR: p.levelR,
     beatStrength: p.beatStrength,
     beatAge: p.beatAge,
     tempo: p.tempo,
@@ -73,7 +77,7 @@ export function emptyFeatures(spectrum) {
     sub: 0, bass: 0, mid: 0, treble: 0, level: 0,
     brightness: 0, dynamics: 0, activity: 0,
     tonality: 0, rolloff: 0, percussiveness: 0,
-    stereoWidth: 0, panorama: 0.5,
+    stereoWidth: 0, panorama: 0.5, levelL: 0, levelR: 0,
     beatStrength: 0, beatAge: 10,
     tempo: null, tempoConf: 0, beatPhase: null,
     section: 'groove', dropEnv: 0, buildTension: 0, calm: 0,

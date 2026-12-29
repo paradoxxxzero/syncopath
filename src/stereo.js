@@ -2,8 +2,10 @@
 //
 //   width    — inter-channel decorrelation: 0 = mono (L ≡ R), 1 = wide
 //   panorama — L/R power balance: 0 = hard left, 0.5 = centre, 1 = hard right
+//   levelL/R — per-channel energy: how much each side is driving (for
+//              stereo-first visuals, e.g. an X-Y scope where L deflects X)
 //
-// Both are EMA-smoothed into 0..1. The tap is the file-playback (gain) path;
+// All are EMA-smoothed into 0..1. The tap is the file-playback (gain) path;
 // capture sources are analysed in mono, so these read mono-ish for mic/system.
 //
 // Width is 1 − correlation. A hard-panned source (one channel silent) has
@@ -12,12 +14,16 @@
 
 const WIDTH_TAU = 0.4;     // s, width EMA time constant
 const PAN_TAU = 0.25;      // s, panorama EMA time constant (balance moves faster)
+const LEVEL_TAU = 0.08;    // s, per-channel level EMA (fast — follows the signal)
+const LEVEL_GAIN = 2.5;    // scales AC RMS (~0.1–0.4 typical) up toward 0..1
 const EPS = 1e-9;
 
 export class StereoAnalyzer {
   constructor() {
     this.width = 0;
     this.panorama = 0.5;   // neutral = centre
+    this.levelL = 0;
+    this.levelR = 0;
   }
 
   /**
@@ -58,17 +64,28 @@ export class StereoAnalyzer {
 
     this.width += (widthTarget - this.width) * (1 - Math.exp(-dt / WIDTH_TAU));
     this.panorama += (panTarget - this.panorama) * (1 - Math.exp(-dt / PAN_TAU));
+
+    // per-channel energy: AC RMS of each side, scaled into 0..1
+    const lvlL = Math.min(1, Math.sqrt(varL) * LEVEL_GAIN);
+    const lvlR = Math.min(1, Math.sqrt(varR) * LEVEL_GAIN);
+    const kLevel = 1 - Math.exp(-dt / LEVEL_TAU);
+    this.levelL += (lvlL - this.levelL) * kLevel;
+    this.levelR += (lvlR - this.levelR) * kLevel;
   }
 
-  /** Idle: width fades to mono, panorama drifts back to centre. */
+  /** Idle: width fades to mono, panorama drifts back to centre, levels fade. */
   decayIdle(dt) {
     const decay = Math.exp(-dt * 3);
     this.width *= decay;
     this.panorama = 0.5 + (this.panorama - 0.5) * decay;
+    this.levelL *= decay;
+    this.levelR *= decay;
   }
 
   reset() {
     this.width = 0;
     this.panorama = 0.5;
+    this.levelL = 0;
+    this.levelR = 0;
   }
 }

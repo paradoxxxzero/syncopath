@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>syncopath — test harness</title>
+  <style>
+    body { font-family: ui-monospace, monospace; background: #111; color: #cfd8dc; margin: 0; padding: 16px; }
+    button { font: inherit; margin-right: 8px; padding: 6px 10px; background: #222; color: inherit; border: 1px solid #444; border-radius: 6px; cursor: pointer; }
+    #features { white-space: pre; margin-top: 12px; font-size: 12px; }
+    #log { margin-top: 12px; font-size: 11px; max-height: 40vh; overflow-y: auto; white-space: pre-wrap; }
+    .beat { color: #9be8ff; } .drop { color: #ff9b9b; } .section { color: #b9ff9b; }
+  </style>
+</head>
+<body>
+  <h3>syncopath test harness</h3>
+  <button id="load-demo">demo track</button>
+  <button id="load-section">section track</button>
+  <button id="toggle">play/pause</button>
+  <div id="features"></div>
+  <div id="log"></div>
+
+  <script type="module">
+    import { AudioEngine } from '../src/index.js';
+
+    const engine = new AudioEngine();
+    const state = { engine, events: [], features: null, track: null };
+    window.__syncopath = state;
+
+    const featuresEl = document.getElementById('features');
+    const logEl = document.getElementById('log');
+
+    function logEvent(kind, data) {
+      state.events.push({ kind, ...data });
+      const line = document.createElement('div');
+      line.className = kind;
+      line.textContent = `${data.time !== undefined ? data.time.toFixed(2) : ''} ${kind} ${JSON.stringify(data)}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    engine.on('beat', (d) => logEvent('beat', d));
+    engine.on('drop', (d) => logEvent('drop', d));
+    engine.on('section', (d) => logEvent('section', d));
+    engine.on('ended', (d) => logEvent('ended', d));
+
+    async function loadTrack(name, url) {
+      state.track = name;
+      const res = await fetch(url);
+      await engine.loadArrayBuffer(await res.arrayBuffer());
+    }
+
+    document.getElementById('load-demo').addEventListener('click', () => loadTrack('demo', '../../test_track.wav'));
+    document.getElementById('load-section').addEventListener('click', () => loadTrack('section', '../../section_track.wav'));
+    document.getElementById('toggle').addEventListener('click', () => engine.toggle());
+
+    function frame() {
+      if (state.manual) { requestAnimationFrame(frame); return; }
+      const f = engine.update();
+      state.features = f;
+      featuresEl.textContent =
+        `track: ${state.track}  t: ${engine.currentTime.toFixed(1)}/${engine.duration.toFixed(1)}  playing: ${engine.playing}\n` +
+        `section: ${f.section}  bpm: ${f.bpm ? f.bpm.toFixed(1) : '—'}  conf: ${f.tempoConf.toFixed(2)}  phase: ${f.beatPhase === null ? '—' : f.beatPhase.toFixed(2)}\n` +
+        `level: ${f.level.toFixed(3)}  bass: ${f.bass.toFixed(3)}  mid: ${f.mid.toFixed(3)}  treble: ${f.treble.toFixed(3)}\n` +
+        `brightness: ${f.brightness.toFixed(3)}  dynamics: ${f.dynamics.toFixed(3)}  activity: ${f.activity.toFixed(3)}\n` +
+        `beatStrength: ${f.beatStrength.toFixed(3)}  beatAge: ${f.beatAge.toFixed(2)}  dropEnv: ${f.dropEnv.toFixed(3)}\n` +
+        `buildTension: ${f.buildTension.toFixed(3)}  calm: ${f.calm.toFixed(3)}  eShort: ${engine.eShort.toFixed(3)}  gap: ${engine.gap.toFixed(3)}  gapRateSlow: ${engine.gapRateSlow.toFixed(4)}`;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

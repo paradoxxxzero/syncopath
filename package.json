@@ -1,0 +1,12 @@
+{
+  "name": "syncopath",
+  "version": "0.1.0",
+  "description": "Music capture & analysis engine — rhythm, sections and atmosphere features for reactive visuals",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "sideEffects": false,
+  "private": true
+}

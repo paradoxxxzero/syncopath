@@ -35,7 +35,9 @@ export class AtmosphereAnalyzer {
       const m = freqData[i];
       if (m > 0) { num += m * (i * binHz); den += m; }
     }
-    let brightTarget = this.brightness;
+    // Digital silence (no non-zero bins) → target 0 (dark), matching how
+    // dynamics falls to 0 when RMS ≈ 0, instead of freezing at the last value.
+    let brightTarget = 0;
     if (den > 0) {
       const fMin = 30;
       const fMax = Math.min(16000, sampleRate * 0.45);

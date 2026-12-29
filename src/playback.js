@@ -20,8 +20,12 @@ export class Playback {
   /** Decode an ArrayBuffer and start playback from the beginning. */
   async loadArrayBuffer(ab) {
     this.graph.ensureContext();
+    // Decode before touching playback state: if the buffer is corrupt, the
+    // currently-playing track keeps going instead of being left half-stopped
+    // (stopSource() nulls the source but leaves `playing` set).
+    const buffer = await this.graph.ctx.decodeAudioData(ab);
     this.stopSource();
-    this.buffer = await this.graph.ctx.decodeAudioData(ab);
+    this.buffer = buffer;
     this.offset = 0;
     this.play();
   }

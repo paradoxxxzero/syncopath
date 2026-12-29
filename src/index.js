@@ -27,6 +27,7 @@ import { SpectrumAnalyzer } from './spectrum.js';
 import { RhythmDetector } from './rhythm.js';
 import { SectionDetector } from './sections.js';
 import { AtmosphereAnalyzer } from './atmosphere.js';
+import { StereoAnalyzer } from './stereo.js';
 import { Playback } from './playback.js';
 import { CaptureManager } from './capture.js';
 import { buildFeatures, emptyFeatures } from './features.js';
@@ -62,6 +63,8 @@ export class AudioEngine extends Emitter {
     this.sections = new SectionDetector();
     /** @type {AtmosphereAnalyzer} */
     this.atmosphere = new AtmosphereAnalyzer();
+    /** @type {StereoAnalyzer} */
+    this.stereo = new StereoAnalyzer();
 
     this.playback.loop = loop;
     /** @type {AudioNode[]} externally connected sources */
@@ -200,6 +203,7 @@ export class AudioEngine extends Emitter {
   get gapRateSlow() { return this.sections.gapRateSlow; }
 
   get level() { return this.spectrum.level; }
+  get sub() { return this.spectrum.sub; }
   get bass() { return this.spectrum.bass; }
   get mid() { return this.spectrum.mid; }
   get treble() { return this.spectrum.treble; }
@@ -218,6 +222,7 @@ export class AudioEngine extends Emitter {
     this.rhythm.reset();
     this.spectrum.reset();
     this.atmosphere.reset();
+    this.stereo.reset();
   }
 
   // --- main loop ---
@@ -269,6 +274,8 @@ export class AudioEngine extends Emitter {
       g.analyser.getByteFrequencyData(g.freqData);
       g.analyser.getByteTimeDomainData(g.timeData);
       g.analyserFast.getByteFrequencyData(g.freqDataFast);
+      g.analyserL.getByteTimeDomainData(g.timeDataL);
+      g.analyserR.getByteTimeDomainData(g.timeDataR);
 
       const sp = this.spectrum.process({
         freqData: g.freqData, timeData: g.timeData, freqDataFast: g.freqDataFast,
@@ -288,17 +295,27 @@ export class AudioEngine extends Emitter {
 
       this.atmosphere.process({
         freqData: g.freqData, timeData: g.timeData, flux: sp.flux,
-        sampleRate: g.sampleRate, fftSize: g.fftSize, dt: frameDt,
+        sampleRate: g.sampleRate, fftSize: g.fftSize,
+        minDecibels: g.analyser.minDecibels, maxDecibels: g.analyser.maxDecibels,
+        dt: frameDt,
       });
+
+      this.stereo.process({ timeDataL: g.timeDataL, timeDataR: g.timeDataR, dt: frameDt });
 
       this.rhythm.beatAge = Math.min(this.rhythm.beatAge + frameDt, 10);
 
       return buildFeatures({
         spectrum: sp.spectrum,
+        sub: sp.sub,
         bass: sp.bass, mid: sp.mid, treble: sp.treble, level: sp.level,
         brightness: this.atmosphere.brightness,
         dynamics: this.atmosphere.dynamics,
         activity: this.atmosphere.activity,
+        tonality: this.atmosphere.tonality,
+        rolloff: this.atmosphere.rolloff,
+        percussiveness: this.atmosphere.percussiveness,
+        stereoWidth: this.stereo.width,
+        panorama: this.stereo.panorama,
         beatStrength: this.rhythm.beatStrength,
         beatAge: this.rhythm.beatAge,
         tempo: this.rhythm.tempo,
@@ -317,15 +334,22 @@ export class AudioEngine extends Emitter {
     this.rhythm.resetGrid();
     this.sections.reset();
     this.atmosphere.decayIdle(frameDt);
+    this.stereo.decayIdle(frameDt);
     this.rhythm.beatAge = Math.min(this.rhythm.beatAge + frameDt, 10);
 
     return buildFeatures({
       spectrum: this.spectrum.spectrum,
+      sub: this.spectrum.sub,
       bass: this.spectrum.bass, mid: this.spectrum.mid, treble: this.spectrum.treble,
       level: this.spectrum.level,
       brightness: this.atmosphere.brightness,
       dynamics: this.atmosphere.dynamics,
       activity: this.atmosphere.activity,
+      tonality: this.atmosphere.tonality,
+      rolloff: this.atmosphere.rolloff,
+      percussiveness: this.atmosphere.percussiveness,
+      stereoWidth: this.stereo.width,
+      panorama: this.stereo.panorama,
       beatStrength: this.rhythm.beatStrength,
       beatAge: this.rhythm.beatAge,
       tempo: this.rhythm.tempo,
@@ -345,5 +369,6 @@ export { SpectrumAnalyzer } from './spectrum.js';
 export { RhythmDetector } from './rhythm.js';
 export { SectionDetector } from './sections.js';
 export { AtmosphereAnalyzer } from './atmosphere.js';
+export { StereoAnalyzer } from './stereo.js';
 export { Playback } from './playback.js';
 export { CaptureManager } from './capture.js';

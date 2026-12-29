@@ -20,6 +20,7 @@ export class SpectrumAnalyzer {
     /** @type {Float32Array|null} per-log-bin kick-focused flux weights */
     this.fluxWeights = null;
     this.spectrumFade = 0;
+    this.sub = 0;
     this.bass = 0;
     this.mid = 0;
     this.treble = 0;
@@ -79,11 +80,15 @@ export class SpectrumAnalyzer {
    * Process one frame of FFT data.
    * @param {{ freqData: Uint8Array, timeData: Uint8Array,
    *           freqDataFast: Uint8Array, sampleRate: number, dt: number }} input
-   * @returns {{ spectrum: Uint8Array, bass: number, mid: number, treble: number,
-   *             level: number, flux: number }}
+   * @returns {{ spectrum: Uint8Array, sub: number, bass: number, mid: number,
+   *             treble: number, level: number, flux: number }}
    */
   process({ freqData, timeData, freqDataFast, sampleRate, dt }) {
     const binHz = sampleRate / this.fftSize;
+    // sub (20–60 Hz) is the kick/sub range, a low subset of the bass band
+    // (20–250 Hz); kept separate so visuals can react to sub swells apart
+    // from the bassline.
+    const subRaw = this.bandAvg(freqData, 20, 60, binHz);
     const bassRaw = this.bandAvg(freqData, 20, 250, binHz);
     const midRaw = this.bandAvg(freqData, 250, 2000, binHz);
     const trebRaw = this.bandAvg(freqData, 2000, 10000, binHz);
@@ -96,6 +101,7 @@ export class SpectrumAnalyzer {
     const levelRaw = Math.min(1, Math.sqrt(sum / timeData.length) * LEVEL_GAIN);
 
     const k = 1 - Math.exp(-dt / BAND_SMOOTH_TAU);
+    this.sub += (subRaw - this.sub) * k;
     this.bass += (bassRaw - this.bass) * k;
     this.mid += (midRaw - this.mid) * k;
     this.treble += (trebRaw - this.treble) * k;
@@ -121,6 +127,7 @@ export class SpectrumAnalyzer {
 
     return {
       spectrum: this.spectrum,
+      sub: this.sub,
       bass: this.bass, mid: this.mid, treble: this.treble, level: this.level,
       flux,
     };
@@ -129,6 +136,7 @@ export class SpectrumAnalyzer {
   /** Idle: everything decays, bars sink. */
   decayIdle(dt) {
     const decay = Math.exp(-dt * 3);
+    this.sub *= decay;
     this.bass *= decay;
     this.mid *= decay;
     this.treble *= decay;
@@ -142,7 +150,7 @@ export class SpectrumAnalyzer {
 
   reset() {
     this.spectrumFade = 0;
-    this.bass = this.mid = this.treble = this.level = 0;
+    this.sub = this.bass = this.mid = this.treble = this.level = 0;
     this.prevSpectrum.fill(0);
     this.spectrum.fill(0);
   }

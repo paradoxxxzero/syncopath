@@ -71,11 +71,17 @@ names. Renderers consume whatever they need and ignore the rest.
 | Field | Type | Description |
 |---|---|---|
 | `spectrum` | `Uint8Array` | Log-resampled spectrum (0..255), bass → treble. |
+| `sub` | `number` | Smoothed sub-bass energy (0..1): 20–60 Hz (kick/sub range). |
 | `bass` / `mid` / `treble` | `number` | Smoothed band energies (0..1): 20–250 Hz / 250 Hz–2 kHz / 2–10 kHz. |
 | `level` | `number` | Overall RMS (0..1). |
 | `brightness` | `number` | Log-scaled spectral centroid (0..1): bright/airy ↔ dark/muffled. |
 | `dynamics` | `number` | Crest factor, peak÷RMS (0..1): punchy/percussive ↔ flat/dense. |
 | `activity` | `number` | Smoothed onset-flux density (0..1): busy/agitated ↔ calm. |
+| `tonality` | `number` | Spectral flatness, inverted (0..1): tonal/harmonic ↔ noisy/atonal. |
+| `rolloff` | `number` | Spectral rolloff, 85% of magnitude (0..1): dark/muffled ↔ bright. |
+| `percussiveness` | `number` | Amplitude-envelope variability (0..1): smooth/sustained ↔ bursty. |
+| `stereoWidth` | `number` | Inter-channel decorrelation (0..1): mono ↔ wide. |
+| `panorama` | `number` | L/R power balance (0..1): hard-left ↔ centre ↔ hard-right. |
 | `beatStrength` | `number` | Strength of the last beat (0..1). |
 | `beatAge` | `number` | Seconds since the last beat (capped at 10). |
 | `tempo` | `number \| null` | Beat period in seconds (null = grid not locked). |
@@ -120,7 +126,7 @@ names. Renderers consume whatever they need and ignore the rest.
 - Capture: `systemActive`, `micActive`
 - Rhythm: `tempo`, `bpm`, `tempoConf`, `beatPhase`, `beatStrength`, `beatAge`, `sensitivityK`
 - Sections: `section`, `dropEnv`, `buildTension`, `calm`, `eShort`, `eSlow`, `gap`, `gapRate`, `gapRateSlow`
-- Spectrum: `level`, `bass`, `mid`, `treble`
+- Spectrum: `level`, `sub`, `bass`, `mid`, `treble`
 - Graph: `context` (the `AudioContext`), `gainNode`, `fftSize`
 
 ### Lifecycle
@@ -166,12 +172,13 @@ the live feature readout + event log.
 | Module | Role |
 |---|---|
 | `src/index.js` | `AudioEngine` facade: wires the pipeline, clock and events. |
-| `src/graph.js` | AudioContext + dual-analyser graph + silent mute tap. |
+| `src/graph.js` | AudioContext + analyser graph (render / detect / stereo L-R) + silent mute tap. |
 | `src/playback.js` | File transport (decode, BufferSource, seek/loop). |
 | `src/capture.js` | Microphone + system loopback capture. |
-| `src/spectrum.js` | Log resample, band energies, RMS level, weighted flux. |
+| `src/spectrum.js` | Log resample, band energies (incl. sub-bass), RMS level, weighted flux. |
 | `src/rhythm.js` | Beat detection, tempo (octave-folded IOI histogram), grid + ghost beats. |
 | `src/sections.js` | Drop / build / breakdown detection (energy envelope). |
-| `src/atmosphere.js` | Brightness / dynamics / activity descriptors. |
+| `src/atmosphere.js` | Brightness / dynamics / activity / tonality / rolloff / percussiveness descriptors. |
+| `src/stereo.js` | Stereo width + panorama from the split L/R signals. |
 | `src/features.js` | Per-frame feature object assembly. |
 | `src/events.js` | Minimal event emitter. |

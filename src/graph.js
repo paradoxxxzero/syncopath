@@ -4,13 +4,18 @@
 //   sources → gain ──→ destination        (audible file path)
 //              │
 //              ├─→ analyser      (render, smoothing 0.78) ──┐
-//              └─→ analyserFast  (detection, smoothing 0.25) ─┤
+//              ├─→ analyserFast  (detection, smoothing 0.25) ─┤
+//              └─→ splitter ─┬→ analyserL (L time-domain) ───┤
+//                            └→ analyserR (R time-domain) ───┤
 //   capture sources (mic/system) connect straight to the two  │
-//   analysers (inaudible — no feedback loop).                 │
-//                                              analyser → mute(0) → destination
+//   mono analysers (inaudible — no feedback loop).            │
+//                          all analysers → mute(0) → destination
 // The mute tap keeps the analysers' inputs processed (an
 // AnalyserNode only pulls when its chain reaches destination)
 // while staying silent.
+//
+// The stereo tap (splitter → analyserL/R) reads the file-playback path only;
+// capture sources are analysed in mono (the mono analysers downmix them).
 
 export class AudioGraph {
   /**
@@ -32,6 +37,11 @@ export class AudioGraph {
     /** @type {Uint8Array|null} */ this.freqData = null;
     /** @type {Uint8Array|null} */ this.freqDataFast = null;
     /** @type {Uint8Array|null} */ this.timeData = null;
+    /** @type {ChannelSplitterNode|null} */ this.splitter = null;
+    /** @type {AnalyserNode|null} */ this.analyserL = null;
+    /** @type {AnalyserNode|null} */ this.analyserR = null;
+    /** @type {Uint8Array|null} */ this.timeDataL = null;
+    /** @type {Uint8Array|null} */ this.timeDataR = null;
   }
 
   /** Create the context + graph on first use; resume if suspended. */
@@ -73,6 +83,22 @@ export class AudioGraph {
       this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
       this.freqDataFast = new Uint8Array(this.analyserFast.frequencyBinCount);
       this.timeData = new Uint8Array(this.fftSize);
+
+      // Stereo tap: split the audible (gain) path into L/R for the width and
+      // panorama descriptors. Only the file-playback path is tapped — capture
+      // sources are analysed in mono.
+      this.splitter = this.ctx.createChannelSplitter(2);
+      this.gain.connect(this.splitter);
+      this.analyserL = this.ctx.createAnalyser();
+      this.analyserL.fftSize = this.fftSize;
+      this.analyserR = this.ctx.createAnalyser();
+      this.analyserR.fftSize = this.fftSize;
+      this.splitter.connect(this.analyserL, 0);  // output 0 = left
+      this.splitter.connect(this.analyserR, 1);  // output 1 = right
+      this.analyserL.connect(this.mute);
+      this.analyserR.connect(this.mute);
+      this.timeDataL = new Uint8Array(this.fftSize);
+      this.timeDataR = new Uint8Array(this.fftSize);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }

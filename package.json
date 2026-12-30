@@ -1,5 +1,5 @@
 {
-  "name": "syncopath",
+  "name": "@paradoxxxzero/syncopath",
   "version": "0.1.0",
   "description": "Music capture & analysis engine — rhythm, sections and atmosphere features for reactive visuals",
   "type": "module",

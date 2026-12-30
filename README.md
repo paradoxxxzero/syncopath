@@ -16,28 +16,22 @@ AudioContext timeline (`ctx.currentTime`), the real audio time.
 
 ## Install
 
-As a local dependency (a subdirectory of your repo, or a path to a checkout):
-
-```json
-{
-  "dependencies": {
-    "syncopath": "file:./syncopath"
-  }
-}
+```sh
+npm install @paradoxxxzero/syncopath
 ```
 
-Once published as its own repository, the import specifier stays `syncopath` —
-only the package.json source changes (e.g.
-`"syncopath": "github:paradoxxxzero/syncopath"`).
+```js
+import { AudioEngine } from '@paradoxxxzero/syncopath';
+```
 
-> **Vite users:** add `optimizeDeps: { exclude: ['syncopath'] }` to your
-> `vite.config.js` so the library is consumed as source — edits then hot-reload
-> instead of requiring a pre-bundle restart.
+> **Vite users:** add `optimizeDeps: { exclude: ['@paradoxxxzero/syncopath'] }`
+> to your `vite.config.js` if you want the library consumed as source — the
+> package is plain ESM with zero dependencies, so no pre-bundle is needed.
 
 ## Quick start
 
 ```js
-import { AudioEngine } from 'syncopath';
+import { AudioEngine } from '@paradoxxxzero/syncopath';
 
 const engine = new AudioEngine({ sensitivity: 'med' });
 await engine.loadUrl('track.mp3');
@@ -143,7 +137,7 @@ in `useEffect`, and subscribe to events. The engine outlives re-renders:
 
 ```jsx
 import { useEffect, useRef } from 'react';
-import { AudioEngine } from 'syncopath';
+import { AudioEngine } from '@paradoxxxzero/syncopath';
 
 function useAudioEngine(src, onFeatures) {
   const engineRef = useRef(null);
